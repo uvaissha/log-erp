@@ -1,0 +1,451 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ENUMS
+
+enum Role {
+  ADMIN
+  CLEARING_STAFF
+  TRANSPORT_STAFF
+  FINANCE_STAFF
+  CUSTOMER
+}
+
+enum JobStatus {
+  CREATED
+  PENDING_CLEARANCE
+  UNDER_CLEARANCE
+  CLEARED
+  READY_FOR_DISPATCH
+  DISPATCHED
+  IN_TRANSIT
+  DELIVERED
+  RETURN_PENDING
+  RETURN_IN_TRANSIT
+  RETURNED
+  INVOICED
+  PAID
+  CLOSED
+  CANCELLED
+}
+
+enum DocumentType {
+  BILL_OF_LADING
+  COMMERCIAL_INVOICE
+  PACKING_LIST
+  CUSTOMS_DECLARATION
+  CERTIFICATE_OF_ORIGIN
+  OTHER
+}
+
+enum TransportJobType {
+  DELIVERY
+  RETURN
+}
+
+enum TransportJobStatus {
+  SCHEDULED
+  DISPATCHED
+  IN_TRANSIT
+  COMPLETED
+  CANCELLED
+}
+
+enum ContainerSize {
+  TWENTY_FT
+  FORTY_FT
+  FORTY_FT_HC
+}
+
+enum ContainerType {
+  DRY
+  REEFER
+  OPEN_TOP
+  FLAT_RACK
+}
+
+enum ContainerCondition {
+  CLEAN
+  DAMAGED
+  DETAINED
+}
+
+enum PenaltyType {
+  DETENTION
+  DAMAGE
+  DEMURRAGE
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  CASH
+  CHEQUE
+  ONLINE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+// MODELS
+
+model Tenant {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users            User[]
+  jobs             Job[]
+  shipments        Shipment[]
+  containers       Container[]
+  jobContainers    JobContainer[]
+  documents        Document[]
+  clearingDetails  ClearingDetail[]
+  drivers          Driver[]
+  vehicles         Vehicle[]
+  transportJobs    TransportJob[]
+  returnTrackings  ReturnTracking[]
+  penalties        Penalty[]
+  invoices         Invoice[]
+  payments         Payment[]
+  auditLogs        AuditLog[]
+  jobSequences     JobSequence[]
+
+  @@map("tenants")
+  @@index([id])
+}
+
+model User {
+  id        String    @id @default(uuid())
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  email     String
+  password  String
+  firstName String
+  lastName  String
+  role      Role
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([tenantId, email])
+  @@map("users")
+  @@index([tenantId])
+}
+
+model Job {
+  id         String    @id @default(uuid())
+  tenantId   String
+  tenant     Tenant    @relation(fields: [tenantId], references: [id])
+  jobNumber  String
+  status     JobStatus @default(CREATED)
+  customerId String?
+  notes      String?
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  shipment        Shipment?
+  jobContainers   JobContainer[]
+  documents       Document[]
+  clearingDetail  ClearingDetail?
+  transportJobs   TransportJob[]
+  returnTracking  ReturnTracking?
+  invoice         Invoice?
+
+  @@unique([tenantId, jobNumber])
+  @@map("jobs")
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, jobNumber])
+}
+
+model Shipment {
+  id              String    @id @default(uuid())
+  tenantId        String
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  jobId           String    @unique
+  job             Job       @relation(fields: [jobId], references: [id])
+  blNumber        String
+  originPort      String?
+  destinationPort String?
+  vesselName      String?
+  arrivalDate     DateTime?
+  customerName    String?
+  customerEmail   String?
+  customerPhone   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("shipments")
+  @@index([tenantId])
+  @@index([tenantId, blNumber])
+}
+
+model Container {
+  id              String        @id @default(uuid())
+  tenantId        String
+  tenant          Tenant        @relation(fields: [tenantId], references: [id])
+  containerNumber String
+  size            ContainerSize
+  type            ContainerType
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  jobContainers   JobContainer[]
+
+  @@unique([tenantId, containerNumber])
+  @@map("containers")
+  @@index([tenantId])
+  @@index([tenantId, containerNumber])
+}
+
+model JobContainer {
+  id             String    @id @default(uuid())
+  tenantId       String
+  tenant         Tenant    @relation(fields: [tenantId], references: [id])
+  jobId          String
+  job            Job       @relation(fields: [jobId], references: [id])
+  containerId    String
+  container      Container @relation(fields: [containerId], references: [id])
+  returnDeadline DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@map("job_containers")
+  @@index([tenantId])
+}
+
+model Document {
+  id         String       @id @default(uuid())
+  tenantId   String
+  tenant     Tenant       @relation(fields: [tenantId], references: [id])
+  jobId      String
+  job        Job          @relation(fields: [jobId], references: [id])
+  type       DocumentType
+  fileUrl    String
+  isVerified   Boolean      @default(false)
+  verifiedById String?
+  verifiedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@map("documents")
+  @@index([tenantId])
+}
+
+model ClearingDetail {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+  jobId               String   @unique
+  job                 Job      @relation(fields: [jobId], references: [id])
+  customsDutyCents    Int      @default(0)
+  portChargesCents    Int      @default(0)
+  agentFeesCents      Int      @default(0)
+  inspectionFeesCents Int      @default(0)
+  otherChargesCents   Int      @default(0)
+  clearedById         String?
+  clearedAt           DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@map("clearing_details")
+  @@index([tenantId])
+}
+
+model Driver {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  firstName String
+  lastName  String
+  phone     String?
+  licenseNo String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transportJobs TransportJob[]
+
+  @@map("drivers")
+  @@index([tenantId])
+}
+
+model Vehicle {
+  id          String   @id @default(uuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  plateNumber String
+  type        String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  transportJobs TransportJob[]
+
+  @@unique([tenantId, plateNumber])
+  @@map("vehicles")
+  @@index([tenantId])
+}
+
+model TransportJob {
+  id          String             @id @default(uuid())
+  tenantId    String
+  tenant      Tenant             @relation(fields: [tenantId], references: [id])
+  jobId       String
+  job         Job                @relation(fields: [jobId], references: [id])
+  driverId    String?
+  driver      Driver?            @relation(fields: [driverId], references: [id])
+  vehicleId   String?
+  vehicle     Vehicle?           @relation(fields: [vehicleId], references: [id])
+  type        TransportJobType
+  status      TransportJobStatus @default(SCHEDULED)
+  scheduledAt  DateTime?
+  dispatchedAt DateTime?
+  arrivedAt    DateTime?
+  completedAt  DateTime?
+  origin       String?
+  destination  String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@map("transport_jobs")
+  @@index([tenantId])
+  @@index([tenantId, driverId])
+  @@index([tenantId, status])
+}
+
+model ReturnTracking {
+  id               String              @id @default(uuid())
+  tenantId         String
+  tenant           Tenant              @relation(fields: [tenantId], references: [id])
+  jobId            String              @unique
+  job              Job                 @relation(fields: [jobId], references: [id])
+  returnDeadline   DateTime?
+  actualReturnedAt DateTime?
+  detentionDays    Int                 @default(0)
+  isOverdue        Boolean             @default(false)
+  condition        ContainerCondition?
+  conditionNotes   String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  penalties        Penalty[]
+
+  @@map("return_tracking")
+  @@index([tenantId])
+  @@index([tenantId, returnDeadline])
+}
+
+model Penalty {
+  id               String         @id @default(uuid())
+  tenantId         String
+  tenant           Tenant         @relation(fields: [tenantId], references: [id])
+  returnTrackingId String
+  returnTracking   ReturnTracking @relation(fields: [returnTrackingId], references: [id])
+  invoiceId        String?
+  invoice          Invoice?       @relation(fields: [invoiceId], references: [id])
+  type             PenaltyType
+  amountCents      Int
+  daysOverdue      Int?
+  reason           String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@map("penalties")
+  @@index([tenantId])
+}
+
+model Invoice {
+  id                    String        @id @default(uuid())
+  tenantId              String
+  tenant                Tenant        @relation(fields: [tenantId], references: [id])
+  jobId                 String        @unique
+  job                   Job           @relation(fields: [jobId], references: [id])
+  invoiceNumber         String
+  status                InvoiceStatus @default(DRAFT)
+  clearingChargesCents  Int           @default(0)
+  transportChargesCents Int           @default(0)
+  penaltiesCents        Int           @default(0)
+  otherChargesCents     Int           @default(0)
+  taxCents              Int           @default(0)
+  totalCents            Int           @default(0)
+  paidCents             Int           @default(0)
+  balanceCents          Int           @default(0)
+  sentAt                DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  payments              Payment[]
+  penalties             Penalty[]
+
+  @@unique([tenantId, invoiceNumber])
+  @@map("invoices")
+  @@index([tenantId])
+  @@index([tenantId, invoiceNumber])
+}
+
+model Payment {
+  id              String        @id @default(uuid())
+  tenantId        String
+  tenant          Tenant        @relation(fields: [tenantId], references: [id])
+  invoiceId       String
+  invoice         Invoice       @relation(fields: [invoiceId], references: [id])
+  amountCents     Int
+  method          PaymentMethod
+  referenceNumber String?
+  paidAt          DateTime?
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@map("payments")
+  @@index([tenantId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  userId     String
+  entityType String
+  entityId   String
+  action     String
+  oldValue   Json?
+  newValue   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@map("audit_logs")
+  @@index([tenantId])
+  @@index([tenantId, entityType, entityId])
+  @@index([tenantId, userId])
+  @@index([tenantId, createdAt])
+}
+
+model JobSequence {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  year      Int
+  counter   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, year])
+  @@map("job_sequences")
+  @@index([tenantId])
+}

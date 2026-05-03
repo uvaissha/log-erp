@@ -1,0 +1,23 @@
+src/modules/clearing/clearing.controller.ts(10,45): error TS2345: Argument of type 'string | string[]' is not assignable to parameter of type 'string'.
+  Type 'string[]' is not assignable to type 'string'.
+src/modules/clearing/clearing.controller.ts(21,56): error TS2345: Argument of type 'string | string[]' is not assignable to parameter of type 'string'.
+  Type 'string[]' is not assignable to type 'string'.
+src/modules/clearing/clearing.controller.ts(31,48): error TS2345: Argument of type 'string | string[]' is not assignable to parameter of type 'string'.
+  Type 'string[]' is not assignable to type 'string'.
+src/modules/clearing/clearing.controller.ts(41,51): error TS2345: Argument of type 'string | string[]' is not assignable to parameter of type 'string'.
+  Type 'string[]' is not assignable to type 'string'.
+src/modules/clearing/clearing.controller.ts(51,38): error TS2345: Argument of type 'string | string[]' is not assignable to parameter of type 'string'.
+  Type 'string[]' is not assignable to type 'string'.
+src/modules/clearing/clearing.repository.ts(24,7): error TS2322: Type '{ jobId: string; }' is not assignable to type '(Without<ClearingDetailCreateInput, ClearingDetailUncheckedCreateInput> & ClearingDetailUncheckedCreateInput) | (Without<...> & ClearingDetailCreateInput)'.
+  Type '{ jobId: string; }' is not assignable to type 'Without<ClearingDetailCreateInput, ClearingDetailUncheckedCreateInput> & ClearingDetailUncheckedCreateInput'.
+    Property 'tenantId' is missing in type '{ jobId: string; }' but required in type 'ClearingDetailUncheckedCreateInput'.
+src/modules/clearing/clearing.repository.ts(33,7): error TS2322: Type '{ customsDuty: number; portCharges: number; agentFees: number; inspectionFees: number; otherCharges: number; } & { totalCharges: number; }' is not assignable to type '(Without<ClearingDetailUpdateInput, ClearingDetailUncheckedUpdateInput> & ClearingDetailUncheckedUpdateInput) | (Without<...> & ClearingDetailUpdateInput)'.
+src/modules/clearing/clearing.repository.ts(41,9): error TS2353: Object literal may only specify known properties, and 'clearedById' does not exist in type '(Without<ClearingDetailUpdateInput, ClearingDetailUncheckedUpdateInput> & ClearingDetailUncheckedUpdateInput) | (Without<...> & ClearingDetailUpdateInput)'.
+src/modules/clearing/clearing.routes.ts(3,10): error TS2305: Module '"../../shared/middleware/auth.middleware"' has no exported member 'authMiddleware'.
+src/modules/clearing/clearing.service.ts(70,39): error TS2339: Property 'customsDuty' does not exist on type '{ tenantId: string; id: string; createdAt: Date; updatedAt: Date; jobId: string; customsDutyCents: number; portChargesCents: number; agentFeesCents: number; inspectionFeesCents: number; otherChargesCents: number; }'.
+src/modules/clearing/clearing.service.ts(71,39): error TS2339: Property 'portCharges' does not exist on type '{ tenantId: string; id: string; createdAt: Date; updatedAt: Date; jobId: string; customsDutyCents: number; portChargesCents: number; agentFeesCents: number; inspectionFeesCents: number; otherChargesCents: number; }'.
+src/modules/clearing/clearing.service.ts(72,37): error TS2339: Property 'agentFees' does not exist on type '{ tenantId: string; id: string; createdAt: Date; updatedAt: Date; jobId: string; customsDutyCents: number; portChargesCents: number; agentFeesCents: number; inspectionFeesCents: number; otherChargesCents: number; }'.
+src/modules/clearing/clearing.service.ts(73,42): error TS2339: Property 'inspectionFees' does not exist on type '{ tenantId: string; id: string; createdAt: Date; updatedAt: Date; jobId: string; customsDutyCents: number; portChargesCents: number; agentFeesCents: number; inspectionFeesCents: number; otherChargesCents: number; }'.
+src/modules/clearing/clearing.service.ts(74,40): error TS2339: Property 'otherCharges' does not exist on type '{ tenantId: string; id: string; createdAt: Date; updatedAt: Date; jobId: string; customsDutyCents: number; portChargesCents: number; agentFeesCents: number; inspectionFeesCents: number; otherChargesCents: number; }'.
+src/modules/clearing/clearing.service.ts(75,40): error TS2339: Property 'totalCharges' does not exist on type '{ tenantId: string; id: string; createdAt: Date; updatedAt: Date; jobId: string; customsDutyCents: number; portChargesCents: number; agentFeesCents: number; inspectionFeesCents: number; otherChargesCents: number; }'.
+src/modules/clearing/clearing.service.ts(170,7): error TS2322: Type '"Document"' is not assignable to type '"Job" | "ClearingDetail" | "TransportJob" | "ReturnTracking" | "Invoice" | "Payment"'.

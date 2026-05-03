@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: logerp-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: logistics_erp
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: logerp-backend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:password@db:5432/logistics_erp
+      - JWT_SECRET=change-this-to-a-secure-key-in-prod
+      - JWT_EXPIRES_IN=24h
+      - SMTP_HOST=smtp.mailtrap.io
+      - SMTP_PORT=2525
+    command: >
+      sh -c "npx prisma migrate deploy --schema=src/prisma/schema.prisma && 
+            npm run db:seed && 
+            npm run start"
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: logerp-frontend
+    restart: always
+  
